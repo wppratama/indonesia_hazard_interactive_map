@@ -1,0 +1,86 @@
+{
+  "schema_version": "1.0.0",
+  "article": {
+    "slug": "karhutla-kalbar-2026-08",
+    "version": 1,
+    "title": "Sebaran Titik Panas di Kalimantan Barat, Agustus 2026",
+    "hazard": "karhutla",
+    "region": {
+      "adm1": "Kalimantan Barat",
+      "bbox": [
+        108.8,
+        -3.1,
+        114.3,
+        1.7
+      ]
+    },
+    "event_period": {
+      "start": "2026-08-15",
+      "end": "2026-08-21"
+    },
+    "published_at": "2026-08-22T19:44:11Z"
+  },
+  "layers": [
+    {
+      "id": "hotspot",
+      "title": "Titik panas VIIRS",
+      "kind": "point",
+      "evidence_type": "observation",
+      "source_refs": [
+        "firms_viirs_nrt"
+      ],
+      "reader_note": "Setiap titik adalah piksel 375 m yang terdeteksi lebih panas dari sekitarnya. Ini deteksi anomali termal, bukan konfirmasi kebakaran hutan.",
+      "file": "hotspot.geojson",
+      "style": {
+        "palette": "inferno",
+        "field": "frp",
+        "unit": "MW"
+      }
+    }
+  ],
+  "provenance": {
+    "generated_by": {
+      "notebook": "notebooks/01_karhutla_kalbar.ipynb",
+      "commit": "0d629e3c00ca3d63e1e049b9460deeff826b072e-dirty",
+      "run_at": "2026-08-22T19:44:11Z",
+      "environment": "environment.lock.yml",
+      "runtime": "python 3.12.14"
+    },
+    "sources": [
+      {
+        "ref": "firms_viirs_nrt",
+        "name": "NASA FIRMS VIIRS S-NPP/NOAA-20 Active Fire, NRT",
+        "institution": "NASA LANCE / FIRMS",
+        "license": "Data NASA, bebas dipakai dengan atribusi",
+        "license_status": "confirmed",
+        "attribution": "Data titik panas: NASA FIRMS (VIIRS)",
+        "spatial_resolution": "375 m",
+        "temporal_resolution": "beberapa lintasan per hari per satelit",
+        "latency": "sekitar 3 jam untuk produk NRT",
+        "retrieved_at": "2026-08-22T19:44:10Z",
+        "endpoint": "https://firms.modaps.eosdis.nasa.gov/api/area/csv/MAP_KEY/VIIRS_SNPP_NRT|VIIRS_NOAA20_NRT/108.8,-3.1,114.3,1.7/<=5/2026-08-15..2026-08-21",
+        "record_count": 32768,
+        "firms_sources": [
+          "VIIRS_SNPP_NRT",
+          "VIIRS_NOAA20_NRT"
+        ],
+        "firms_requests": 4,
+        "query_period": {
+          "start": "2026-08-15",
+          "end": "2026-08-21"
+        }
+      }
+    ],
+    "limitations": [
+      "Deteksi kebakaran dari satelit menjawab pertanyaan di mana ada anomali panas, bukan pertanyaan siapa yang membakar atau mengapa.",
+      "Asap yang terlihat di satu wilayah tidak selalu berasal dari kebakaran di wilayah itu. Atribusi sumber asap membutuhkan analisis trajektori yang tidak dilakukan pada artikel yang tidak menyatakannya secara eksplisit.",
+      "Titik panas adalah deteksi anomali termal, bukan konfirmasi kebakaran hutan. Tungku industri, obor gas, dan pembakaran lahan pertanian juga terdeteksi.",
+      "Piksel yang tertutup awan tidak terdeteksi, sehingga jumlah titik panas adalah batas bawah, bukan angka sebenarnya.",
+      "Jumlah titik panas tidak sebanding dengan luas area terbakar. Satu kebakaran besar dapat menghasilkan sedikit titik, dan sebaliknya.",
+      "Data NRT dapat direvisi oleh penyedia. Angka pada artikel ini adalah kondisi pada waktu pengambilan yang tercatat di provenance.",
+      "Wilayah kajian dibatasi kotak koordinat, bukan batas administratif Kalimantan Barat yang sebenarnya, sehingga sebagian titik di dekat perbatasan provinsi dapat ikut terhitung. Batas administratif resmi belum dipakai karena lisensinya belum dikonfirmasi.",
+      "FRP mengukur daya pancar termal pada saat satelit melintas, bukan total energi kebakaran, sehingga penjumlahan lintas waktu hanya indikator kasar."
+    ],
+    "freshness_threshold_hours": 24
+  }
+}

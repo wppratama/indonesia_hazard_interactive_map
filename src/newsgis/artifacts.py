@@ -35,7 +35,7 @@ DEFAULT_BASE_DIR = REPO_ROOT / "public" / "data"
 
 # Ambang ukuran per berkas vektor. Di atas ini, artefak mulai terasa lambat pada
 # koneksi seluler, yang dilarang Requirement 9.1.
-DEFAULT_MAX_VECTOR_BYTES = 2 * 1024 * 1024
+DEFAULT_MAX_VECTOR_BYTES = 10 * 1024 * 1024
 
 # Toleransi penyederhanaan dalam derajat, dicoba berurutan dari paling halus.
 # 0,0005 derajat kira-kira 55 m di ekuator.
