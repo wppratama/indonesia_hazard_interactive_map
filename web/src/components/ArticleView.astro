@@ -1,0 +1,149 @@
+---
+/**
+ * Tata letak satu artikel.
+ *
+ * Dipakai rute versi terbaru maupun rute versi tertentu, supaya keduanya tidak pernah
+ * berbeda tampilan. Requirement 7.2 mengharuskan versi lama tetap dapat diakses dengan
+ * catatan koreksi yang terlihat.
+ */
+import FreshnessBadge from "@components/FreshnessBadge.astro";
+import LayerSummary from "@components/LayerSummary.astro";
+import MapView from "@components/MapView.astro";
+import ProvenanceBlock from "@components/ProvenanceBlock.astro";
+import { formatDate, formatPeriod, newestRetrieval } from "@lib/format";
+import { authoritativeSource, hazardLabel } from "@lib/hazards";
+import type { LoadedDataset } from "@lib/types";
+
+interface Props {
+  loaded: LoadedDataset;
+  otherVersions: number[];
+  isLatest: boolean;
+}
+
+const { loaded, otherVersions, isLatest } = Astro.props;
+const { dataset, assetBase } = loaded;
+const { article, provenance } = dataset;
+
+const retrieved = newestRetrieval(
+  provenance.sources.map((source) => source.retrieved_at),
+);
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const lembaga = authoritativeSource(article.hazard);
+---
+
+<article class="artikel">
+  <header class="artikel-header">
+    <p class="artikel-meta">
+      <span class="badge">{hazardLabel(article.hazard)}</span>
+      {article.region.adm1 && <span class="badge">{article.region.adm1}</span>}
+      {article.version > 1 && <span class="badge">versi {article.version}</span>}
+    </p>
+
+    <h1>{article.title}</h1>
+
+    <p class="artikel-periode">
+      Periode kejadian {formatPeriod(article.event_period.start, article.event_period.end)}
+      · diterbitkan {formatDate(article.published_at)}
+    </p>
+
+    {
+      retrieved && (
+        <FreshnessBadge
+          retrievedAt={retrieved}
+          thresholdHours={provenance.freshness_threshold_hours}
+        />
+      )
+    }
+
+    {
+      !isLatest && (
+        <p class="notice">
+          <strong>Anda melihat versi lama</strong>
+          Versi ini dipertahankan supaya artikel lama tetap dapat diperiksa sebagaimana
+          adanya saat ditulis.
+          <a href={`${base}/artikel/${article.slug}/`}>Lihat versi terbaru</a>.
+        </p>
+      )
+    }
+
+    {
+      isLatest && article.version > 1 && (
+        <p class="notice">
+          <strong>Artikel ini pernah dikoreksi</strong>
+          Ini versi {article.version}. Versi sebelumnya tetap dapat diakses dan tidak
+          dihapus, sesuai kebijakan arsip situs ini.
+        </p>
+      )
+    }
+
+    {
+      lembaga && (
+        <p class="artikel-otoritas">
+          Peringatan resmi untuk jenis kejadian ini dikeluarkan oleh <strong>{lembaga}</strong>,
+          bukan oleh situs ini.
+        </p>
+      )
+    }
+  </header>
+
+  <div class="artikel-narasi">
+    <slot />
+  </div>
+
+  <MapView dataset={dataset} assetBase={assetBase} />
+
+  <LayerSummary dataset={dataset} />
+
+  <ProvenanceBlock provenance={provenance} />
+
+  {
+    otherVersions.length > 0 && (
+      <section class="riwayat" aria-labelledby="riwayat-judul">
+        <h2 id="riwayat-judul">Riwayat versi</h2>
+        <ul>
+          {otherVersions.map((version) => (
+            <li>
+              <a href={`${base}/artikel/${article.slug}/v${version}/`}>
+                Versi {version}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+</article>
+
+<style>
+  .artikel {
+    padding-bottom: 2rem;
+  }
+
+  .artikel-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin: 0 0 0.75rem;
+  }
+
+  .artikel-periode {
+    color: var(--text-muted);
+    font-size: 0.925rem;
+    margin: 0;
+  }
+
+  .artikel-otoritas {
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    margin-top: 0.75rem;
+  }
+
+  .artikel-narasi:not(:empty) {
+    margin-top: 1.5rem;
+  }
+
+  .riwayat ul {
+    padding-left: 1.3rem;
+  }
+</style>

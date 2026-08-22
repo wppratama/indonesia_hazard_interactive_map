@@ -1,0 +1,278 @@
+# Registri sumber data. Rujukan tunggal untuk lisensi, atribusi, dan karakteristik data.
+#
+# Notebook TIDAK BOLEH menuliskan lisensi atau atribusi secara literal. Semuanya
+# dibaca dari berkas ini, supaya satu koreksi di sini memperbaiki seluruh artikel.
+#
+# license_status:
+#   confirmed   = lisensi sudah diperiksa dan boleh dipakai di artikel terbit
+#   unconfirmed = belum diperiksa. Boleh dipakai untuk eksplorasi lokal, TIDAK boleh
+#                 dipakai di artikel terbit. Pemuat registri menolaknya di mode terbit.
+#
+# default_limitations berisi keterbatasan yang melekat pada DATA ini. Keterbatasan yang
+# melekat pada KONSEP bencana ada di hazard_profiles.yml. Keduanya digabung otomatis
+# oleh ProvenanceBuilder, supaya peringatan standar tidak perlu diulang tiap artikel.
+
+schema_version: "1.0.0"
+
+sources:
+
+  # ---------------------------------------------------------------- karhutla
+
+  firms_viirs_nrt:
+    name: "NASA FIRMS VIIRS S-NPP/NOAA-20 Active Fire, NRT"
+    institution: "NASA LANCE / FIRMS"
+    url: "https://firms.modaps.eosdis.nasa.gov/"
+    license: "Data NASA, bebas dipakai dengan atribusi"
+    license_status: confirmed
+    attribution: "Data titik panas: NASA FIRMS (VIIRS)"
+    spatial_resolution: "375 m"
+    temporal_resolution: "beberapa lintasan per hari per satelit"
+    latency: "sekitar 3 jam untuk produk NRT"
+    credentials:
+      env: [FIRMS_MAP_KEY]
+      how_to_get: >-
+        Daftar MAP_KEY gratis di https://firms.modaps.eosdis.nasa.gov/api/area/
+        dengan alamat surel. Kunci dikirim lewat surel dan tidak berbiaya.
+    default_limitations:
+      - "Titik panas adalah deteksi anomali termal, bukan konfirmasi kebakaran hutan. Tungku industri, obor gas, dan pembakaran lahan pertanian juga terdeteksi."
+      - "Piksel yang tertutup awan tidak terdeteksi, sehingga jumlah titik panas adalah batas bawah, bukan angka sebenarnya."
+      - "Jumlah titik panas tidak sebanding dengan luas area terbakar. Satu kebakaran besar dapat menghasilkan sedikit titik, dan sebaliknya."
+      - "Data NRT dapat direvisi oleh penyedia. Angka pada artikel ini adalah kondisi pada waktu pengambilan yang tercatat di provenance."
+
+  s5p_aai:
+    name: "Sentinel-5P TROPOMI UV Aerosol Index"
+    institution: "ESA / Copernicus"
+    url: "https://dataspace.copernicus.eu/"
+    license: "Copernicus Data Licence, gratis dengan atribusi"
+    license_status: confirmed
+    attribution: "Citra Sentinel-5P: ESA / Copernicus"
+    spatial_resolution: "sekitar 5,5 x 3,5 km"
+    temporal_resolution: "harian, satu lintasan per hari"
+    latency: "beberapa jam untuk produk NRTI"
+    credentials:
+      env: [CDSE_CLIENT_ID, CDSE_CLIENT_SECRET]
+      how_to_get: >-
+        Daftar akun gratis di https://dataspace.copernicus.eu lalu buat OAuth client
+        di menu pengaturan akun. Tidak berbiaya.
+    default_limitations:
+      - "Aerosol Index menandai keberadaan partikel penyerap sinar ultraviolet, yang bisa berupa asap maupun debu. Penafsirannya perlu konteks kejadian."
+      - "Indeks ini menggambarkan kolom atmosfer secara keseluruhan, bukan konsentrasi di permukaan yang dihirup manusia."
+      - "Hanya tersedia satu lintasan per hari, jadi plume yang muncul dan hilang di antara lintasan tidak terekam."
+
+  cams_forecast:
+    name: "CAMS global atmospheric composition forecast"
+    institution: "ECMWF / Copernicus Atmosphere Monitoring Service"
+    url: "https://ads.atmosphere.copernicus.eu/"
+    license: "Copernicus Atmosphere Licence, gratis dengan atribusi"
+    license_status: confirmed
+    attribution: "Data PM2.5: CAMS, ECMWF / Copernicus Atmosphere Monitoring Service"
+    spatial_resolution: "sekitar 0,4 derajat, kira-kira 40 km"
+    temporal_resolution: "3 jam"
+    latency: "sekitar 12 jam setelah waktu inisialisasi"
+    credentials:
+      env: [ADS_API_KEY]
+      how_to_get: >-
+        Daftar gratis di https://ads.atmosphere.copernicus.eu, setujui lisensi produk
+        yang akan dipakai, lalu ambil kunci API dari halaman profil.
+    default_limitations:
+      - "Ini keluaran model, bukan hasil pengukuran."
+      - "Resolusi sekitar 40 km tidak menggambarkan variasi lokal, sehingga tidak dapat dipakai menilai paparan di tingkat kelurahan."
+      - "Emisi kebakaran pada model diperkirakan dari pengamatan satelit, sehingga mewarisi keterbatasan deteksi satelit."
+
+  era5:
+    name: "ERA5 reanalysis single levels"
+    institution: "ECMWF / Copernicus Climate Change Service"
+    url: "https://cds.climate.copernicus.eu/"
+    license: "Copernicus Licence, gratis dengan atribusi"
+    license_status: confirmed
+    attribution: "Data meteorologi: ERA5, ECMWF / Copernicus Climate Change Service"
+    spatial_resolution: "0,25 derajat, kira-kira 28 km"
+    temporal_resolution: "1 jam"
+    latency: "sekitar 5 hari untuk ERA5, lebih cepat untuk ERA5T"
+    credentials:
+      env: [CDS_API_KEY]
+      how_to_get: >-
+        Daftar gratis di https://cds.climate.copernicus.eu, setujui lisensi produk,
+        lalu ambil kunci API dari halaman profil.
+    default_limitations:
+      - "Reanalisis adalah gabungan model dan observasi, bukan pengukuran langsung di lokasi."
+      - "Angin permukaan tidak menggambarkan angin pada ketinggian tempat asap sebenarnya bergerak."
+
+  s2_l2a:
+    name: "Sentinel-2 MSI Level-2A"
+    institution: "ESA / Copernicus"
+    url: "https://dataspace.copernicus.eu/"
+    license: "Copernicus Data Licence, gratis dengan atribusi"
+    license_status: confirmed
+    attribution: "Citra Sentinel-2: ESA / Copernicus"
+    spatial_resolution: "10 sampai 20 m"
+    temporal_resolution: "sekitar 5 hari gabungan dua satelit"
+    latency: "1 sampai 3 hari"
+    credentials:
+      env: [CDSE_CLIENT_ID, CDSE_CLIENT_SECRET]
+      how_to_get: "Sama dengan s5p_aai, satu akun Copernicus Data Space untuk keduanya."
+    default_limitations:
+      - "Optik, jadi tidak dapat menembus awan maupun asap tebal. Area yang paling parah terbakar justru sering tertutup asap."
+      - "Area terbakar yang tampak pada citra adalah kondisi pada tanggal perekaman, bukan total kumulatif kejadian."
+
+  # ---------------------------------------------------------------- gempa
+
+  usgs_event:
+    name: "USGS Earthquake Catalog API"
+    institution: "United States Geological Survey"
+    url: "https://earthquake.usgs.gov/fdsnws/event/1/"
+    license: "Domain publik, karya pemerintah Amerika Serikat"
+    license_status: confirmed
+    attribution: "Parameter gempa pembanding: USGS"
+    spatial_resolution: "titik episentrum dengan ketidakpastian lokasi"
+    temporal_resolution: "per kejadian"
+    latency: "beberapa menit, disempurnakan berjam-jam sesudahnya"
+    default_limitations:
+      - "Magnitudo dan kedalaman awal adalah solusi otomatis yang direvisi setelah analis meninjau. Angka jam pertama bisa berubah."
+      - "Untuk gempa di Indonesia, BMKG adalah otoritas resmi. Angka USGS dipakai sebagai pembanding, bukan rujukan utama."
+
+  usgs_shakemap:
+    name: "USGS ShakeMap"
+    institution: "United States Geological Survey"
+    url: "https://earthquake.usgs.gov/data/shakemap/"
+    license: "Domain publik, karya pemerintah Amerika Serikat"
+    license_status: confirmed
+    attribution: "Peta intensitas guncangan: USGS ShakeMap"
+    spatial_resolution: "grid interpolasi, umumnya sekitar 1 km"
+    temporal_resolution: "per kejadian, beberapa versi per kejadian"
+    latency: "puluhan menit, direvisi berjam-jam sampai berhari-hari"
+    default_limitations:
+      - "Intensitas guncangan bukan kerusakan. Kerusakan bergantung pada kualitas bangunan, jenis tanah, dan kepadatan hunian."
+      - "Di wilayah dengan sedikit sensor seismik, nilai grid berasal dari interpolasi dan persamaan empiris, bukan pengukuran di titik itu."
+      - "ShakeMap direvisi berulang kali setelah gempa. Versi yang dipakai artikel ini tercatat di provenance."
+
+  usgs_pager:
+    name: "USGS PAGER"
+    institution: "United States Geological Survey"
+    url: "https://earthquake.usgs.gov/data/pager/"
+    license: "Domain publik, karya pemerintah Amerika Serikat"
+    license_status: confirmed
+    attribution: "Perkiraan paparan populasi: USGS PAGER"
+    spatial_resolution: "agregat per kelas intensitas"
+    temporal_resolution: "per kejadian"
+    latency: "sekitar 5 menit setelah solusi awal terbit"
+    default_limitations:
+      - "PAGER hanya memperhitungkan kerugian akibat kerusakan struktur, tidak termasuk tsunami, longsor, atau kebakaran susulan."
+      - "Paparan hanya menghitung penduduk di dalam area peta, jadi angkanya dapat lebih rendah dari cakupan kejadian sebenarnya."
+      - "Ini keluaran model global. Untuk wilayah tertentu, perkiraannya dapat berbeda jauh dari dampak terverifikasi di lapangan."
+
+  worldpop:
+    name: "WorldPop population count"
+    institution: "WorldPop, University of Southampton"
+    url: "https://www.worldpop.org/"
+    license: "CC BY 4.0"
+    license_status: confirmed
+    attribution: "Data populasi: WorldPop, University of Southampton"
+    spatial_resolution: "100 m atau 1 km tergantung produk"
+    temporal_resolution: "tahunan"
+    latency: "rilis tahunan, biasanya tertinggal 1 sampai 2 tahun"
+    default_limitations:
+      - "Populasi hasil pemodelan disagregasi, bukan hasil sensus per piksel. Angka per piksel adalah perkiraan."
+      - "Tahun data biasanya tertinggal dari tanggal kejadian, sehingga tidak mencerminkan pertumbuhan penduduk terkini."
+      - "Menggambarkan tempat tinggal, bukan keberadaan orang pada saat gempa terjadi."
+
+  # ---------------------------------------------------------------- pendukung
+
+  chirps:
+    name: "CHIRPS daily precipitation"
+    institution: "Climate Hazards Center, UC Santa Barbara"
+    url: "https://www.chc.ucsb.edu/data/chirps"
+    license: "Domain publik"
+    license_status: confirmed
+    attribution: "Data curah hujan: CHIRPS, Climate Hazards Center UCSB"
+    spatial_resolution: "0,05 derajat, kira-kira 5 km"
+    temporal_resolution: "harian"
+    latency: "sekitar 3 minggu untuk produk final, lebih cepat untuk preliminary"
+    default_limitations:
+      - "Gabungan estimasi satelit dan stasiun darat. Di wilayah dengan sedikit stasiun, ketidakpastiannya lebih besar."
+      - "Curah hujan konvektif tropis sangat lokal, sehingga rerata piksel 5 km dapat menyembunyikan variasi besar."
+
+  osm_protomaps:
+    name: "Basemap OpenStreetMap via Protomaps"
+    institution: "Kontributor OpenStreetMap"
+    url: "https://protomaps.com/"
+    license: "ODbL 1.0"
+    license_status: confirmed
+    attribution: "Peta dasar: (c) Kontributor OpenStreetMap"
+    spatial_resolution: "bervariasi menurut tingkat zoom"
+    temporal_resolution: "diperbarui berkelanjutan"
+    latency: "tergantung jadwal ekstrak"
+    default_limitations:
+      - "Kelengkapan data OpenStreetMap tidak seragam. Wilayah terpencil di Indonesia umumnya kurang terpetakan dibanding kota besar."
+
+  # ---------------------------------------------------------------- perlu klarifikasi
+  #
+  # Sumber di bawah ini BELUM boleh dipakai di artikel terbit. Pemuat registri akan
+  # menolaknya di mode terbit sampai lisensinya dikonfirmasi dan license_status diubah.
+  # Ini konsekuensi langsung Requirement 8.1 dan 8.5.
+
+  bmkg_gempa:
+    name: "BMKG informasi gempa bumi"
+    institution: "Badan Meteorologi, Klimatologi, dan Geofisika"
+    url: "https://www.bmkg.go.id/gempabumi/"
+    license: "Belum dikonfirmasi. Perlu ditanyakan ke BMKG atau dicari syarat penggunaan resminya."
+    license_status: unconfirmed
+    attribution: "Parameter gempa: BMKG"
+    spatial_resolution: "titik episentrum"
+    temporal_resolution: "per kejadian"
+    latency: "beberapa menit"
+    default_limitations:
+      - "BMKG adalah otoritas resmi untuk gempa di Indonesia. Perbedaan angka dengan USGS berasal dari jaringan sensor dan metode perhitungan yang berbeda, bukan karena salah satunya keliru."
+
+  bmkg_cuaca:
+    name: "BMKG prakiraan cuaca dan peringatan dini"
+    institution: "Badan Meteorologi, Klimatologi, dan Geofisika"
+    url: "https://www.bmkg.go.id/"
+    license: "Belum dikonfirmasi."
+    license_status: unconfirmed
+    attribution: "Data cuaca: BMKG"
+    spatial_resolution: "bervariasi menurut produk"
+    temporal_resolution: "bervariasi menurut produk"
+    latency: "bervariasi menurut produk"
+    default_limitations: []
+
+  bnpb_dibi:
+    name: "BNPB Data Informasi Bencana Indonesia"
+    institution: "Badan Nasional Penanggulangan Bencana"
+    url: "https://dibi.bnpb.go.id/"
+    license: "Belum dikonfirmasi."
+    license_status: unconfirmed
+    attribution: "Data dampak bencana: BNPB DIBI"
+    spatial_resolution: "agregat per wilayah administratif"
+    temporal_resolution: "per kejadian, diperbarui berkala"
+    latency: "hari sampai minggu, karena bergantung pelaporan daerah"
+    default_limitations:
+      - "Angka dampak bertambah seiring pelaporan daerah masuk. Data hari pertama hampir selalu lebih rendah dari angka final."
+      - "Definisi rusak berat, sedang, dan ringan dapat berbeda antar pelapor daerah."
+
+  ispu_klhk:
+    name: "Indeks Standar Pencemar Udara"
+    institution: "Kementerian Lingkungan Hidup dan Kehutanan"
+    url: "https://ispu.menlhk.go.id/"
+    license: "Belum dikonfirmasi."
+    license_status: unconfirmed
+    attribution: "Data kualitas udara: ISPU, KLHK"
+    spatial_resolution: "per stasiun pemantauan"
+    temporal_resolution: "per jam sampai harian"
+    latency: "jam"
+    default_limitations:
+      - "Hanya mewakili lokasi stasiun. Jaringan stasiun di Indonesia jarang, sehingga banyak wilayah terdampak tidak terwakili."
+      - "ISPU adalah indeks dengan ambang tersendiri, tidak dapat langsung dibandingkan dengan AQI Amerika Serikat tanpa konversi."
+
+  adm_bps:
+    name: "Batas wilayah administratif Indonesia"
+    institution: "Badan Pusat Statistik / Kementerian Dalam Negeri"
+    url: "https://www.bps.go.id/"
+    license: "Belum dikonfirmasi. Perlu dipastikan sumber resmi dan syarat penggunaannya."
+    license_status: unconfirmed
+    attribution: "Batas administrasi: BPS / Kemendagri"
+    spatial_resolution: "poligon tingkat provinsi sampai desa"
+    temporal_resolution: "diperbarui saat ada perubahan wilayah"
+    latency: "tidak berlaku"
+    default_limitations:
+      - "Pemekaran dan perubahan wilayah membuat versi batas dan kode wilayah harus dicocokkan dengan tahun data yang dipakai."

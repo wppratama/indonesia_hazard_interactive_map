@@ -1,0 +1,25 @@
+{
+  "name": "webgis-berita-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Lapis sajian WebGIS Berita Indonesia. Statis murni: tidak ada server, tidak ada database, tidak ada Python yang berjalan saat pembaca membuka halaman.",
+  "scripts": {
+    "sync": "node scripts/sync-artifacts.mjs",
+    "dev": "npm run sync && astro dev",
+    "build": "npm run sync && astro build",
+    "preview": "astro preview",
+    "check": "astro check"
+  },
+  "dependencies": {
+    "astro": "7.2.4",
+    "maplibre-gl": "6.5.0",
+    "pmtiles": "4.5.0",
+    "yaml": "2.9.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.10",
+    "@types/node": "26.2.0",
+    "typescript": "6.0.3"
+  }
+}

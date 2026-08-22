@@ -1,0 +1,702 @@
+---
+/**
+ * Peta artikel.
+ *
+ * Komponen ini TIDAK mengenal jenis bencana. Ia merender menurut `kind` dan
+ * `evidence_type` pada manifes. Karena itu artikel gempa dan artikel karhutla dilayani
+ * komponen yang sama tanpa cabang khusus, sesuai Requirement 10.1.
+ *
+ * Data geometri diambil peramban secara lazy setelah peta masuk viewport, supaya
+ * narasi tampil lebih dulu di koneksi seluler lambat (Requirement 9.1).
+ */
+import {
+  BASEMAP_ATTRIBUTION,
+  BASEMAP_IS_PROVISIONAL,
+  BASEMAP_STYLE,
+} from "@lib/config";
+import { EVIDENCE_LABEL, KIND_LABEL, TIER_LABEL } from "@lib/format";
+import { DEFAULT_PALETTE, palette } from "@lib/palettes";
+import { isVectorLayer, type Dataset } from "@lib/types";
+
+interface Props {
+  dataset: Dataset;
+  assetBase: string;
+}
+
+const { dataset, assetBase } = Astro.props;
+const { article, layers, provenance } = dataset;
+
+// Hanya layer vektor yang dirender tahap ini. Raster deret waktu menyusul bersama
+// pemutar waktu di tugas 6.2.
+const vectorLayers = layers.filter(isVectorLayer);
+const rasterLayers = layers.filter((layer) => !isVectorLayer(layer));
+
+const mapConfig = {
+  style: BASEMAP_STYLE,
+  attribution: BASEMAP_ATTRIBUTION,
+  bbox: article.region.bbox,
+  assetBase,
+  layers: vectorLayers.map((layer) => ({
+    id: layer.id,
+    title: layer.title,
+    kind: layer.kind,
+    evidenceType: layer.evidence_type,
+    file: layer.file,
+    field: layer.style?.field ?? null,
+    unit: layer.style?.unit ?? null,
+    palette: layer.style?.palette ?? DEFAULT_PALETTE,
+    colors: [...palette(layer.style?.palette)],
+    isModel: layer.evidence_type === "model",
+  })),
+};
+
+const attributions = [
+  ...new Set(provenance.sources.map((source) => source.attribution)),
+  BASEMAP_ATTRIBUTION,
+];
+---
+
+<figure class="map-figure">
+  <figcaption class="map-caption">
+    <span class="sr-only">Peta:</span>
+    {article.title}
+  </figcaption>
+
+  {
+    BASEMAP_IS_PROVISIONAL && (
+      <p class="notice map-notice">
+        <strong>Peta dasar sementara</strong>
+        Peta dasar masih memakai endpoint peragaan MapLibre dan belum layak produksi.
+        Penggantinya adalah ekstrak Indonesia dari Protomaps yang disimpan sendiri.
+      </p>
+    )
+  }
+
+  <div class="map-shell">
+    <div
+      class="map-canvas"
+      id="peta"
+      data-map-config={JSON.stringify(mapConfig)}
+      role="application"
+      aria-label={`Peta interaktif: ${article.title}. Gunakan tombol panah untuk menggeser, tombol tambah dan kurang untuk memperbesar.`}
+      tabindex="0"
+    >
+    </div>
+
+    <div class="map-status" id="peta-status" role="status" aria-live="polite">
+      Peta dimuat saat Anda menggulir ke bagian ini.
+    </div>
+  </div>
+
+  <div class="legend">
+    <h3 class="legend-heading">Keterangan layer</h3>
+    <ul class="legend-list">
+      {
+        vectorLayers.map((layer) => (
+          <li class:list={["legend-item", { "legend-item-model": layer.evidence_type === "model" }]}>
+            <div class="legend-row">
+              <label class="legend-toggle">
+                <input
+                  type="checkbox"
+                  checked
+                  data-layer-toggle={layer.id}
+                  aria-describedby={`catatan-${layer.id}`}
+                />
+                <span class="legend-title">{layer.title}</span>
+              </label>
+
+              <span class="legend-tags">
+                <span
+                  class:list={["badge", { "badge-model": layer.evidence_type === "model" }]}
+                >
+                  {layer.evidence_type === "model"
+                    ? "MODEL"
+                    : EVIDENCE_LABEL[layer.evidence_type]}
+                </span>
+                <span class="badge">{KIND_LABEL[layer.kind]}</span>
+              </span>
+            </div>
+
+            {layer.style?.field && (
+              <div class="legend-ramp" aria-hidden="true">
+                {palette(layer.style.palette).map((color) => (
+                  <span class="legend-swatch" style={`background:${color}`} />
+                ))}
+              </div>
+            )}
+
+            {layer.style?.field && (
+              <p class="legend-scale">
+                Warna dan ukuran menunjukkan <code>{layer.style.field}</code>
+                {layer.style.unit ? ` dalam ${layer.style.unit}` : ""}. Nilai terkecil di
+                kiri, terbesar di kanan.
+              </p>
+            )}
+
+            <p class="legend-note" id={`catatan-${layer.id}`}>{layer.reader_note}</p>
+
+            {layer.model && (
+              <div class="legend-model">
+                <p class="legend-model-line">
+                  <strong>{TIER_LABEL[layer.model.tier]}</strong>
+                </p>
+                <dl class="legend-model-meta">
+                  <dt>Model</dt>
+                  <dd>{layer.model.name}</dd>
+                  <dt>Lembaga</dt>
+                  <dd>{layer.model.institution}</dd>
+                  {layer.model.resolution && (
+                    <>
+                      <dt>Resolusi</dt>
+                      <dd>{layer.model.resolution}</dd>
+                    </>
+                  )}
+                  {layer.model.initialised_at && (
+                    <>
+                      <dt>Inisialisasi</dt>
+                      <dd>{layer.model.initialised_at}</dd>
+                    </>
+                  )}
+                </dl>
+                {layer.model.tier === "academic_reproduction" && (
+                  <p class="notice legend-disclaimer">
+                    <strong>Ini bukan peringatan resmi</strong>
+                    Layer ini adalah reproduksi metode akademik yang dipublikasikan, bukan
+                    prakiraan resmi. Peringatan resmi untuk kejadian seperti ini
+                    dikeluarkan oleh {layer.model.authoritative_source}.
+                  </p>
+                )}
+              </div>
+            )}
+
+            {layer.simplified && (
+              <p class="legend-simplified">
+                Geometri disederhanakan dengan toleransi {layer.simplified.tolerance_deg}
+                derajat agar berkas cukup ringan, jadi batas yang tampak sedikit lebih
+                kasar dari data aslinya.
+              </p>
+            )}
+          </li>
+        ))
+      }
+    </ul>
+
+    {
+      rasterLayers.length > 0 && (
+        <p class="legend-pending">
+          Artikel ini juga memuat {rasterLayers.length} layer raster deret waktu yang
+          belum dirender karena pemutar waktu belum tersedia.
+        </p>
+      )
+    }
+
+    <p class="map-attribution">{attributions.join(" · ")}</p>
+  </div>
+</figure>
+
+<style>
+  .map-figure {
+    margin: 1.5rem 0 0;
+  }
+
+  .map-caption {
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .map-notice {
+    margin-top: 0;
+  }
+
+  .map-shell {
+    position: relative;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: var(--bg-muted);
+  }
+
+  .map-canvas {
+    width: 100%;
+    /* Tinggi ikut viewport supaya peta tetap terpakai di layar sempit. */
+    height: min(65vh, 34rem);
+    min-height: 18rem;
+  }
+
+  .map-status {
+    padding: 0.5rem 0.75rem;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    border-top: 1px solid var(--border);
+    background: var(--bg);
+  }
+
+  .map-status[data-state="siap"] {
+    display: none;
+  }
+
+  .map-status[data-state="gagal"] {
+    color: var(--warn-text);
+    background: var(--warn-bg);
+  }
+
+  .legend {
+    margin-top: 1rem;
+  }
+
+  .legend-heading {
+    margin: 0 0 0.6rem;
+    font-size: 1rem;
+  }
+
+  .legend-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .legend-item {
+    border: 1px solid var(--border);
+    border-left-width: 4px;
+    border-radius: var(--radius);
+    padding: 0.7rem 0.85rem;
+    background: var(--bg);
+  }
+
+  /* Pembeda visual observasi dan model, Requirement 4.3. */
+  .legend-item-model {
+    border-left-color: var(--model-border);
+    background: var(--model-bg);
+  }
+
+  .legend-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .legend-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  .legend-tags {
+    display: flex;
+    gap: 0.35rem;
+    flex-wrap: wrap;
+  }
+
+  .legend-ramp {
+    display: flex;
+    margin: 0.5rem 0 0.35rem;
+    height: 0.65rem;
+    border-radius: 3px;
+    overflow: hidden;
+    max-width: 16rem;
+  }
+
+  .legend-swatch {
+    flex: 1;
+  }
+
+  .legend-scale,
+  .legend-note,
+  .legend-simplified {
+    margin: 0.35rem 0 0;
+    font-size: 0.875rem;
+    color: var(--text-muted);
+  }
+
+  .legend-note {
+    color: var(--text);
+  }
+
+  .legend-model {
+    margin-top: 0.6rem;
+    padding-top: 0.6rem;
+    border-top: 1px dashed var(--model-border);
+  }
+
+  .legend-model-line {
+    margin: 0;
+    font-size: 0.875rem;
+  }
+
+  .legend-model-meta {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.1rem 0.6rem;
+    margin: 0.4rem 0 0;
+    font-size: 0.85rem;
+  }
+
+  .legend-model-meta dt {
+    color: var(--text-muted);
+  }
+
+  .legend-model-meta dd {
+    margin: 0;
+  }
+
+  .legend-disclaimer {
+    margin-top: 0.6rem;
+    font-size: 0.875rem;
+  }
+
+  .legend-pending,
+  .map-attribution {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-top: 0.75rem;
+  }
+
+  @media (max-width: 640px) {
+    .map-canvas {
+      height: 22rem;
+    }
+  }
+</style>
+
+<script>
+  // Hanya tipe yang diimpor statis. `import type` terhapus saat build, jadi tidak
+  // menambah satu byte pun ke bundel.
+  import type { Map as MapLibreMap } from "maplibre-gl";
+
+  // Sufiks ?url memberi URL berkas tanpa menyuntikkan stylesheet-nya ke halaman.
+  // Impor dinamis biasa tidak cukup: Vite tetap menghoist CSS-nya ke stylesheet
+  // halaman, sehingga 83 KB itu terunduh walau peta tidak pernah dilihat.
+  import maplibreCssUrl from "maplibre-gl/dist/maplibre-gl.css?url";
+
+  type LayerConfig = {
+    id: string;
+    title: string;
+    kind: "point" | "line" | "polygon";
+    evidenceType: string;
+    file: string;
+    field: string | null;
+    unit: string | null;
+    colors: string[];
+    isModel: boolean;
+  };
+
+  type MapConfig = {
+    style: string;
+    attribution: string;
+    bbox: [number, number, number, number];
+    assetBase: string;
+    layers: LayerConfig[];
+  };
+
+  const container = document.getElementById("peta");
+  const status = document.getElementById("peta-status");
+
+  function setStatus(text: string, state?: string) {
+    if (!status) return;
+    status.textContent = text;
+    if (state) status.dataset.state = state;
+  }
+
+  function valueRange(features: any[], field: string) {
+    let min = Infinity;
+    let max = -Infinity;
+    for (const feature of features) {
+      const value = Number(feature?.properties?.[field]);
+      if (Number.isFinite(value)) {
+        if (value < min) min = value;
+        if (value > max) max = value;
+      }
+    }
+    if (!Number.isFinite(min) || !Number.isFinite(max)) return { min: 0, max: 1 };
+    if (min === max) return { min, max: min + 1 };
+    return { min, max };
+  }
+
+  function colorRamp(field: string, min: number, max: number, colors: string[]) {
+    const span = max - min || 1;
+    const stops: any[] = [];
+    colors.forEach((color, index) => {
+      stops.push(min + (span * index) / (colors.length - 1), color);
+    });
+    return ["interpolate", ["linear"], ["to-number", ["get", field], min], ...stops];
+  }
+
+  function formatValue(value: unknown): string {
+    if (typeof value === "number") return new Intl.NumberFormat("id-ID").format(value);
+    return String(value);
+  }
+
+  function popupHtml(config: LayerConfig, properties: Record<string, unknown>): string {
+    const rows = Object.entries(properties)
+      .filter(([, value]) => value !== null && value !== "")
+      .map(([key, value]) => {
+        // Satuan hanya ditempelkan pada field yang memang membawa satuan itu.
+        const unit = key === config.field && config.unit ? ` ${config.unit}` : "";
+        return `<tr><th scope="row">${key}</th><td>${formatValue(value)}${unit}</td></tr>`;
+      })
+      .join("");
+
+    const tag = config.isModel
+      ? '<p class="popup-tag">Nilai dari MODEL, bukan pengukuran.</p>'
+      : "";
+
+    return `<div class="popup"><p class="popup-title">${config.title}</p>${tag}<table class="popup-table">${rows}</table></div>`;
+  }
+
+  /** Sisipkan stylesheet MapLibre saat dibutuhkan, lalu tunggu sampai terpakai. */
+  function loadMapStyles(): Promise<void> {
+    return new Promise((resolve) => {
+      if (document.querySelector(`link[href="${maplibreCssUrl}"]`)) {
+        resolve();
+        return;
+      }
+      const link = document.createElement("link");
+      link.rel = "stylesheet";
+      link.href = maplibreCssUrl;
+      // Gagal memuat CSS tidak boleh menggagalkan peta, hanya membuat kontrolnya
+      // tampil tanpa gaya. Karena itu resolve dipakai untuk kedua hasil.
+      link.addEventListener("load", () => resolve());
+      link.addEventListener("error", () => resolve());
+      document.head.appendChild(link);
+    });
+  }
+
+  async function initMap() {
+    if (!container) return;
+
+    const raw = container.dataset.mapConfig;
+    if (!raw) return;
+    const config: MapConfig = JSON.parse(raw);
+
+    setStatus("Memuat peta dasar...");
+
+    // MapLibre berukuran hampir satu megabyte. Mengimpornya secara dinamis di sini
+    // berarti pembaca yang tidak menggulir sampai peta tidak perlu mengunduhnya sama
+    // sekali, sesuai Requirement 9.1.
+    // maplibre-gl v6 tidak punya default export, jadi namespace-nya dipakai langsung.
+    const [maplibre] = await Promise.all([import("maplibre-gl"), loadMapStyles()]);
+
+    let map: MapLibreMap;
+    try {
+      map = new maplibre.Map({
+        container,
+        style: config.style,
+        bounds: config.bbox,
+        fitBoundsOptions: { padding: 32 },
+        attributionControl: false,
+      });
+    } catch (error) {
+      // Requirement 1.6: kalau peta gagal, narasi dan tabel padanan tetap ada.
+      setStatus(
+        "Peta tidak dapat dimuat di peramban ini. Seluruh temuan tetap tersedia pada tabel ringkasan di bawah.",
+        "gagal",
+      );
+      return;
+    }
+
+    map.addControl(new maplibre.NavigationControl({ showCompass: false }), "top-right");
+    map.addControl(new maplibre.ScaleControl({ maxWidth: 120, unit: "metric" }));
+    map.addControl(
+      new maplibre.AttributionControl({
+        compact: true,
+        customAttribution: config.attribution,
+      }),
+    );
+
+    map.on("error", (event) => {
+      console.error("[peta]", event.error);
+    });
+
+    await new Promise<void>((resolve) => map.once("load", () => resolve()));
+
+    setStatus("Mengambil data layer...");
+
+    let failed = 0;
+    for (const layer of config.layers) {
+      const url = `${config.assetBase}/${layer.file}`;
+      let geojson: any;
+      try {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(`status ${response.status}`);
+        geojson = await response.json();
+      } catch (error) {
+        console.error(`[peta] gagal memuat ${url}`, error);
+        failed += 1;
+        continue;
+      }
+
+      const features = geojson.features ?? [];
+      const range = layer.field ? valueRange(features, layer.field) : { min: 0, max: 1 };
+      const sourceId = `src-${layer.id}`;
+      map.addSource(sourceId, { type: "geojson", data: geojson });
+
+      const paint = layer.field
+        ? (colorRamp(layer.field, range.min, range.max, layer.colors) as any)
+        : layer.colors[Math.floor(layer.colors.length / 2)]!;
+
+      const renderIds: string[] = [];
+
+      if (layer.kind === "point") {
+        map.addLayer({
+          id: layer.id,
+          type: "circle",
+          source: sourceId,
+          paint: {
+            "circle-color": paint,
+            // Ukuran ikut membawa nilai, supaya warna bukan satu-satunya penanda.
+            "circle-radius": layer.field
+              ? ([
+                  "interpolate",
+                  ["linear"],
+                  ["to-number", ["get", layer.field], range.min],
+                  range.min,
+                  3.5,
+                  range.max,
+                  11,
+                ] as any)
+              : 5,
+            "circle-stroke-width": layer.isModel ? 0.8 : 1.2,
+            "circle-stroke-color": layer.isModel ? "#8d94e6" : "#ffffff",
+            "circle-opacity": layer.isModel ? 0.7 : 0.9,
+          },
+        });
+        renderIds.push(layer.id);
+      } else if (layer.kind === "line") {
+        map.addLayer({
+          id: layer.id,
+          type: "line",
+          source: sourceId,
+          paint: {
+            "line-color": paint,
+            "line-width": layer.isModel ? 2 : 2.5,
+            // Garis putus-putus menandai keluaran model tanpa bergantung pada warna.
+            ...(layer.isModel ? { "line-dasharray": [3, 2] as any } : {}),
+          },
+        });
+        renderIds.push(layer.id);
+      } else {
+        map.addLayer({
+          id: layer.id,
+          type: "fill",
+          source: sourceId,
+          paint: {
+            "fill-color": paint,
+            "fill-opacity": layer.isModel ? 0.45 : 0.65,
+          },
+        });
+        map.addLayer({
+          id: `${layer.id}-garis`,
+          type: "line",
+          source: sourceId,
+          paint: {
+            "line-color": layer.isModel ? "#8d94e6" : "#ffffff",
+            "line-width": 1,
+            ...(layer.isModel ? { "line-dasharray": [2, 2] as any } : {}),
+          },
+        });
+        renderIds.push(layer.id, `${layer.id}-garis`);
+      }
+
+      map.on("click", layer.id, (event) => {
+        const feature = event.features?.[0];
+        if (!feature) return;
+        new maplibre.Popup({ closeButton: true, maxWidth: "320px" })
+          .setLngLat(event.lngLat)
+          .setHTML(popupHtml(layer, feature.properties ?? {}))
+          .addTo(map);
+      });
+
+      map.on("mouseenter", layer.id, () => {
+        map.getCanvas().style.cursor = "pointer";
+      });
+      map.on("mouseleave", layer.id, () => {
+        map.getCanvas().style.cursor = "";
+      });
+
+      const toggle = document.querySelector<HTMLInputElement>(
+        `[data-layer-toggle="${layer.id}"]`,
+      );
+      toggle?.addEventListener("change", () => {
+        const visibility = toggle.checked ? "visible" : "none";
+        for (const id of renderIds) {
+          map.setLayoutProperty(id, "visibility", visibility);
+        }
+      });
+    }
+
+    if (failed > 0) {
+      setStatus(
+        `${failed} dari ${config.layers.length} layer gagal dimuat. Tabel ringkasan di bawah tetap menampilkan temuan utamanya.`,
+        "gagal",
+      );
+    } else {
+      setStatus("Peta siap.", "siap");
+    }
+  }
+
+  // Requirement 9.1: peta baru dimuat saat mendekati viewport, supaya narasi tampil
+  // lebih dulu di koneksi lambat.
+  if (container) {
+    if ("IntersectionObserver" in window) {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) {
+              observer.disconnect();
+              void initMap();
+            }
+          }
+        },
+        { rootMargin: "200px" },
+      );
+      observer.observe(container);
+    } else {
+      void initMap();
+    }
+  }
+</script>
+
+<style is:global>
+  .popup-title {
+    font-weight: 700;
+    margin: 0 0 0.25rem;
+  }
+
+  .popup-tag {
+    margin: 0 0 0.35rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #4a51a8;
+  }
+
+  .popup-table {
+    font-size: 0.8rem;
+    border-collapse: collapse;
+  }
+
+  .popup-table th,
+  .popup-table td {
+    padding: 0.15rem 0.4rem;
+    border-bottom: 1px solid #e2e5ea;
+    text-align: left;
+  }
+
+  .maplibregl-popup-content {
+    color: #16181d;
+  }
+</style>

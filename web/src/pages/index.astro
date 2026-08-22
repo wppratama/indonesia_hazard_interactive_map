@@ -1,0 +1,119 @@
+---
+/**
+ * Daftar artikel.
+ *
+ * Sengaja minimal pada tahap ini. Penyaringan menurut jenis kejadian dan wilayah
+ * adalah tugas 12.1, dan akan dijalankan sepenuhnya di sisi klien supaya situs tetap
+ * statis.
+ */
+import Base from "../layouts/Base.astro";
+import { latestPerArticle } from "@lib/artifacts";
+import { formatPeriod, newestRetrieval } from "@lib/format";
+import { hazardLabel } from "@lib/hazards";
+
+const articles = latestPerArticle();
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+---
+
+<Base title="Beranda">
+  <h1>Artikel</h1>
+
+  {
+    articles.length === 0 ? (
+      <div class="kosong">
+        <p class="notice">
+          <strong>Belum ada artikel</strong>
+          Direktori artefak masih kosong. Jalankan notebook analisis lebih dulu, lalu
+          bangun ulang situs ini.
+        </p>
+        <p>
+          Untuk mengembangkan tampilan tanpa menunggu data sungguhan, hasilkan artefak
+          sintetis dengan <code>python tools/make_dev_artifact.py</code> lalu bangun situs
+          dengan <code>ARTIFACT_DIR</code> menunjuk <code>web/dev-data</code>.
+        </p>
+      </div>
+    ) : (
+      <ul class="daftar">
+        {articles.map(({ dataset }) => {
+          const { article, provenance, layers } = dataset;
+          const retrieved = newestRetrieval(
+            provenance.sources.map((source) => source.retrieved_at),
+          );
+          const punyaModel = layers.some((layer) => layer.evidence_type === "model");
+          return (
+            <li class="kartu">
+              <p class="kartu-meta">
+                <span class="badge">{hazardLabel(article.hazard)}</span>
+                {article.region.adm1 && <span class="badge">{article.region.adm1}</span>}
+                {punyaModel && <span class="badge badge-model">memuat MODEL</span>}
+              </p>
+
+              <h2 class="kartu-judul">
+                <a href={`${base}/artikel/${article.slug}/`}>{article.title}</a>
+              </h2>
+
+              <p class="kartu-periode">
+                {formatPeriod(article.event_period.start, article.event_period.end)}
+              </p>
+
+              <p class="kartu-sumber">
+                {provenance.sources.length}
+                {provenance.sources.length === 1 ? " sumber data" : " sumber data"} ·
+                {" "}
+                {provenance.limitations.length} keterbatasan tercatat
+                {retrieved && <span class="kartu-diambil" data-retrieved-at={retrieved} />}
+              </p>
+            </li>
+          );
+        })}
+      </ul>
+    )
+  }
+</Base>
+
+<style>
+  .daftar {
+    list-style: none;
+    padding: 0;
+    margin: 1.5rem 0 0;
+    display: grid;
+    gap: 1rem;
+  }
+
+  .kartu {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem 1.1rem;
+  }
+
+  .kartu-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin: 0 0 0.5rem;
+  }
+
+  .kartu-judul {
+    margin: 0;
+    font-size: 1.15rem;
+  }
+
+  .kartu-judul a {
+    text-decoration: none;
+  }
+
+  .kartu-judul a:hover {
+    text-decoration: underline;
+  }
+
+  .kartu-periode,
+  .kartu-sumber {
+    margin: 0.4rem 0 0;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+  }
+
+  .kosong {
+    margin-top: 1.5rem;
+  }
+</style>

@@ -1,0 +1,277 @@
+---
+/**
+ * Blok provenance.
+ *
+ * Requirement 2.4: provenance harus tampil sebagai teks yang dapat dibaca manusia di
+ * halaman artikel, bukan hanya sebagai tautan unduhan. Blok inilah yang membedakan
+ * situs ini dari dashboard biasa, jadi ia dirender penuh, bukan disembunyikan di balik
+ * tautan.
+ *
+ * Sumber DATA dan sumber KODE ditampilkan terpisah, karena rezim lisensinya berbeda.
+ */
+import { formatDateTime, formatNumber } from "@lib/format";
+import type { Provenance } from "@lib/types";
+
+interface Props {
+  provenance: Provenance;
+  notebookUrl?: string;
+}
+
+const { provenance, notebookUrl } = Astro.props;
+const { generated_by, sources, code_references, limitations } = provenance;
+
+const commitShort = generated_by.commit.slice(0, 12);
+const unconfirmed = sources.filter((source) => source.license_status !== "confirmed");
+---
+
+<section class="provenance" aria-labelledby="provenance-judul">
+  <h2 id="provenance-judul">Dari mana data ini berasal</h2>
+
+  <p>
+    Bagian ini ada supaya Anda bisa memeriksa, atau membantah, angka di atas. Setiap
+    sumber disebut lengkap dengan lisensi, resolusi, dan waktu pengambilannya.
+  </p>
+
+  <h3>Keterbatasan yang perlu Anda tahu</h3>
+  <p class="provenance-intro">
+    Daftar ini bukan penafian formalitas. Ini hal-hal yang membuat angka di atas bisa
+    disalahtafsirkan kalau dibaca tanpa konteks.
+  </p>
+  <ol class="limitations">
+    {limitations.map((item) => <li>{item}</li>)}
+  </ol>
+
+  <h3>Sumber data</h3>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Sumber</th>
+          <th scope="col">Lembaga</th>
+          <th scope="col">Resolusi</th>
+          <th scope="col">Latensi</th>
+          <th scope="col">Diambil</th>
+          <th scope="col">Lisensi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {
+          sources.map((source) => (
+            <tr>
+              <th scope="row">
+                {source.name}
+                {source.record_count !== undefined && (
+                  <span class="record-count">
+                    {formatNumber(source.record_count)} rekaman
+                  </span>
+                )}
+              </th>
+              <td>{source.institution}</td>
+              <td>{source.spatial_resolution}</td>
+              <td>{source.latency}</td>
+              <td>{formatDateTime(source.retrieved_at)}</td>
+              <td>
+                {source.license}
+                {source.license_status !== "confirmed" && (
+                  <span class="badge badge-warn">belum dikonfirmasi</span>
+                )}
+              </td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </div>
+
+  {
+    unconfirmed.length > 0 && (
+      <p class="notice">
+        <strong>Lisensi belum dikonfirmasi</strong>
+        {unconfirmed.length === 1 ? "Satu sumber" : `${unconfirmed.length} sumber`} pada
+        artikel ini lisensinya belum kami pastikan. Artikel ini karena itu berstatus
+        eksplorasi, bukan terbitan penuh.
+      </p>
+    )
+  }
+
+  {
+    code_references && code_references.length > 0 && (
+      <>
+        <h3>Kode pihak ketiga</h3>
+        <p class="provenance-intro">
+          Metode di balik sebagian layer dikembangkan orang lain. Ini daftarnya, beserta
+          status lisensinya.
+        </p>
+        <ul class="code-refs">
+          {code_references.map((code) => (
+            <li>
+              <p class="code-ref-head">
+                <a href={code.url} rel="noopener noreferrer">
+                  {code.name}
+                </a>
+                <span class="code-ref-author">oleh {code.author}</span>
+                {code.language && <span class="badge">{code.language}</span>}
+                {code.license_status !== "confirmed" && (
+                  <span class="badge badge-warn">lisensi belum dikonfirmasi</span>
+                )}
+              </p>
+              <p class="code-ref-role">{code.role}</p>
+              <p class="code-ref-license">
+                Lisensi: {code.license}
+                {code.commit && <> · commit <code>{code.commit.slice(0, 12)}</code></>}
+              </p>
+            </li>
+          ))}
+        </ul>
+      </>
+    )
+  }
+
+  <h3>Cara hasil ini dibuat</h3>
+  <dl class="generated">
+    <dt>Notebook</dt>
+    <dd>
+      {
+        notebookUrl ? (
+          <a href={notebookUrl} rel="noopener noreferrer">
+            {generated_by.notebook}
+          </a>
+        ) : (
+          <code>{generated_by.notebook}</code>
+        )
+      }
+    </dd>
+
+    <dt>Versi kode</dt>
+    <dd><code>{commitShort}</code></dd>
+
+    <dt>Lingkungan</dt>
+    <dd><code>{generated_by.environment}</code></dd>
+
+    {
+      generated_by.runtime && (
+        <>
+          <dt>Runtime</dt>
+          <dd>{generated_by.runtime}</dd>
+        </>
+      )
+    }
+
+    <dt>Dijalankan</dt>
+    <dd>{formatDateTime(generated_by.run_at)}</dd>
+
+    {
+      generated_by.run_url && (
+        <>
+          <dt>Log eksekusi</dt>
+          <dd>
+            <a href={generated_by.run_url} rel="noopener noreferrer">
+              Lihat run di CI
+            </a>
+          </dd>
+        </>
+      )
+    }
+  </dl>
+</section>
+
+<style>
+  .provenance {
+    margin-top: 2.5rem;
+    padding-top: 1.5rem;
+    border-top: 2px solid var(--border);
+  }
+
+  .provenance-intro {
+    color: var(--text-muted);
+    font-size: 0.925rem;
+  }
+
+  .limitations {
+    padding-left: 1.3rem;
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .limitations li {
+    max-width: var(--measure);
+  }
+
+  .record-count {
+    display: block;
+    font-weight: 400;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+
+  .badge-warn {
+    background: var(--warn-bg);
+    border-color: var(--warn-border);
+    color: var(--warn-text);
+    margin-left: 0.35rem;
+  }
+
+  .code-refs {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: 0.9rem;
+  }
+
+  .code-refs li {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0.7rem 0.85rem;
+    max-width: var(--measure);
+  }
+
+  .code-ref-head {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    font-weight: 600;
+  }
+
+  .code-ref-author {
+    font-weight: 400;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+  }
+
+  .code-ref-role,
+  .code-ref-license {
+    margin: 0.3rem 0 0;
+    font-size: 0.875rem;
+    color: var(--text-muted);
+  }
+
+  .generated {
+    display: grid;
+    grid-template-columns: minmax(8rem, auto) 1fr;
+    gap: 0.35rem 1rem;
+    font-size: 0.925rem;
+    max-width: var(--measure);
+  }
+
+  .generated dt {
+    color: var(--text-muted);
+  }
+
+  .generated dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 560px) {
+    .generated {
+      grid-template-columns: 1fr;
+      gap: 0 0;
+    }
+
+    .generated dt {
+      margin-top: 0.6rem;
+    }
+  }
+</style>

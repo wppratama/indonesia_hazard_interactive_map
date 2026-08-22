@@ -1,0 +1,15 @@
+{
+  "extends": "astro/tsconfigs/strict",
+  "include": [".astro/types.d.ts", "**/*"],
+  "exclude": ["dist"],
+  "compilerOptions": {
+    "baseUrl": ".",
+    // Pemuat artefak dan pembaca profil bencana berjalan di sisi Node saat build,
+    // jadi tipe Node dibutuhkan meskipun Vite dapat membangunnya tanpa itu.
+    "types": ["node"],
+    "paths": {
+      "@lib/*": ["src/lib/*"],
+      "@components/*": ["src/components/*"]
+    }
+  }
+}

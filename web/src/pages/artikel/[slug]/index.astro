@@ -1,0 +1,26 @@
+---
+/** Versi terbaru sebuah artikel. */
+import ArticleView from "@components/ArticleView.astro";
+import Base from "../../../layouts/Base.astro";
+import { groupBySlug, otherVersions } from "@lib/artifacts";
+import type { LoadedDataset } from "@lib/types";
+
+export function getStaticPaths() {
+  return [...groupBySlug().entries()].map(([slug, bucket]) => ({
+    params: { slug },
+    props: { loaded: bucket[0]! },
+  }));
+}
+
+interface Props {
+  loaded: LoadedDataset;
+}
+
+const { loaded } = Astro.props;
+const { article } = loaded.dataset;
+const versions = otherVersions(article.slug, article.version);
+---
+
+<Base title={article.title}>
+  <ArticleView loaded={loaded} otherVersions={versions} isLatest={true} />
+</Base>

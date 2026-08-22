@@ -1,0 +1,58 @@
+# Lingkungan analisis. Ini berkas niat, bukan berkas terkunci.
+#
+# Versi yang benar-benar dipakai untuk menghasilkan artefak dicatat di
+# environment.lock.yml, dan provenance setiap artikel menunjuk ke berkas lock itu.
+# Hasilkan lock dengan:
+#
+#   conda env create -f environment.yml
+#   conda activate newsgis
+#   pip install -e .
+#   conda env export --no-builds > environment.lock.yml
+#
+# Python dipatok 3.12 dan bukan versi terbaru, karena tumpukan geospasial
+# conda-forge biasanya tertinggal satu rilis di belakang Python terbaru.
+name: newsgis
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+
+  # Inti kontrak artefak. Hanya ini yang dibutuhkan untuk membaca registri,
+  # merakit provenance, dan memvalidasi artefak.
+  - pyyaml>=6.0,<7
+  - jsonschema>=4.20,<5
+
+  # Vektor
+  - geopandas>=1.0,<2
+  - shapely>=2.0,<3
+  - pyproj>=3.6,<4
+  - fiona>=1.9,<2
+
+  # Raster dan array
+  - xarray>=2024.3
+  - rioxarray>=0.15
+  - rasterio>=1.3,<2
+  - netcdf4>=1.6
+  - numpy>=1.26,<3
+  - pandas>=2.2,<3
+
+  # Statistik zonal untuk vertikal gempa
+  - rasterstats>=0.19
+
+  # Rendering frame raster
+  - matplotlib>=3.8
+
+  # Eksekusi notebook terparameter di CI
+  - jupyterlab>=4.1
+  - papermill>=2.5
+  - ipykernel
+
+  # Klien sumber data
+  - requests>=2.31
+  - cdsapi>=0.7
+
+  # Pengembangan
+  - pytest>=8.0
+  - ruff>=0.4
+
+  - pip

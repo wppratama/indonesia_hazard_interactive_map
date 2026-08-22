@@ -1,0 +1,158 @@
+---
+/**
+ * Padanan teks visualisasi.
+ *
+ * Melayani dua kewajiban sekaligus:
+ *
+ * - Requirement 9.5: setiap visualisasi harus punya padanan teks atau tabel ringkas.
+ * - Requirement 1.6: kalau peta gagal dirender, temuan utama harus tetap terbaca.
+ *
+ * Dirender di server dari geometri yang dibaca saat build, jadi tetap ada tanpa
+ * JavaScript dan tanpa peta.
+ */
+import { summariseVectorLayer } from "@lib/artifacts";
+import { EVIDENCE_LABEL, formatNumber } from "@lib/format";
+import { isVectorLayer, type Dataset } from "@lib/types";
+
+interface Props {
+  dataset: Dataset;
+}
+
+const { dataset } = Astro.props;
+const { article, layers } = dataset;
+
+const summaries = layers.filter(isVectorLayer).map((layer) => ({
+  layer,
+  summary: summariseVectorLayer(
+    article.slug,
+    article.version,
+    layer.file,
+    layer.style?.field,
+    layer.style?.unit,
+  ),
+}));
+---
+
+<section class="summary" aria-labelledby="ringkasan-judul">
+  <h2 id="ringkasan-judul">Ringkasan angka</h2>
+  <p class="summary-intro">
+    Tabel ini memuat temuan utama dalam bentuk teks, supaya tetap terbaca tanpa peta,
+    tanpa JavaScript, dan lewat pembaca layar.
+  </p>
+
+  {
+    summaries.map(({ layer, summary }) => (
+      <article class="summary-card">
+        <h3 class="summary-title">
+          {layer.title}
+          <span
+            class:list={["badge", { "badge-model": layer.evidence_type === "model" }]}
+          >
+            {layer.evidence_type === "model" ? "MODEL" : EVIDENCE_LABEL[layer.evidence_type]}
+          </span>
+        </h3>
+
+        {summary === null ? (
+          <p class="summary-missing">
+            Berkas geometri layer ini tidak dapat dibaca saat situs dibangun.
+          </p>
+        ) : (
+          <>
+            <p class="summary-count">
+              {formatNumber(summary.featureCount)} fitur
+              {summary.field && summary.min !== undefined && summary.max !== undefined && (
+                <>
+                  {" · "}
+                  <code>{summary.field}</code> berkisar {formatNumber(summary.min)}
+                  {" sampai "}
+                  {formatNumber(summary.max)}
+                  {summary.unit ? ` ${summary.unit}` : ""}
+                </>
+              )}
+            </p>
+
+            {summary.top.length > 0 && (
+              <div class="table-scroll">
+                <table>
+                  <caption>
+                    Lima nilai tertinggi menurut <code>{summary.field}</code>
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Fitur</th>
+                      <th scope="col">
+                        {summary.field}
+                        {summary.unit ? ` (${summary.unit})` : ""}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {summary.top.map((row) => (
+                      <tr>
+                        <th scope="row">{row.label}</th>
+                        <td>{formatNumber(row.value)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </>
+        )}
+
+        <p class="summary-note">{layer.reader_note}</p>
+      </article>
+    ))
+  }
+</section>
+
+<style>
+  .summary {
+    margin-top: 2.5rem;
+  }
+
+  .summary-intro {
+    color: var(--text-muted);
+    font-size: 0.925rem;
+  }
+
+  .summary-card {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0.9rem 1rem;
+    margin-top: 1rem;
+  }
+
+  .summary-title {
+    margin: 0;
+    font-size: 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .summary-count {
+    margin: 0.4rem 0 0.75rem;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+  }
+
+  .summary-note {
+    margin: 0.75rem 0 0;
+    font-size: 0.875rem;
+  }
+
+  .summary-missing {
+    margin: 0.4rem 0 0;
+    font-size: 0.9rem;
+    color: var(--warn-text);
+  }
+
+  caption {
+    text-align: left;
+    padding: 0.5rem 0.7rem;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+</style>

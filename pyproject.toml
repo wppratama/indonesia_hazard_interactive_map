@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "newsgis"
+version = "0.1.0"
+description = "Lapis analisis untuk WebGIS berita Indonesia: produsen artefak dan penegak kontrak"
+requires-python = ">=3.11"
+
+# Dependensi inti sengaja dijaga minimal. Kontrak artefak harus dapat divalidasi
+# tanpa memasang seluruh tumpukan geospasial, supaya gerbang build di CI ringan
+# dan supaya produsen artefak berbahasa lain tetap dapat divalidasi.
+dependencies = [
+    "pyyaml>=6.0,<7",
+    "jsonschema>=4.20,<5",
+    "requests>=2.31,<3",
+]
+
+[project.optional-dependencies]
+# Hanya dibutuhkan saat menyederhanakan geometri atau memproses data spasial.
+geo = [
+    "geopandas>=1.0,<2",
+    "shapely>=2.0,<3",
+]
+dev = [
+    "pytest>=8.0",
+]
+
+[project.scripts]
+newsgis-validate = "newsgis.validate:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100

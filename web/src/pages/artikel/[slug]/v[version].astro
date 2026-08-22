@@ -1,0 +1,47 @@
+---
+/**
+ * Versi tertentu sebuah artikel.
+ *
+ * Requirement 7: arsip imutabel. Setiap versi yang pernah terbit tetap punya URL
+ * sendiri dan tidak pernah berubah maknanya, supaya artikel lama tetap dapat diperiksa
+ * sebagaimana adanya saat ditulis.
+ */
+import ArticleView from "@components/ArticleView.astro";
+import Base from "../../../layouts/Base.astro";
+import { groupBySlug } from "@lib/artifacts";
+import type { LoadedDataset } from "@lib/types";
+
+export function getStaticPaths() {
+  const paths = [];
+  for (const [slug, bucket] of groupBySlug().entries()) {
+    const newest = bucket[0]!.dataset.article.version;
+    for (const loaded of bucket) {
+      const version = loaded.dataset.article.version;
+      paths.push({
+        params: { slug, version: String(version) },
+        props: {
+          loaded,
+          isLatest: version === newest,
+          otherVersions: bucket
+            .map((item) => item.dataset.article.version)
+            .filter((other) => other !== version),
+        },
+      });
+    }
+  }
+  return paths;
+}
+
+interface Props {
+  loaded: LoadedDataset;
+  isLatest: boolean;
+  otherVersions: number[];
+}
+
+const { loaded, isLatest, otherVersions } = Astro.props;
+const { article } = loaded.dataset;
+---
+
+<Base title={`${article.title} (versi ${article.version})`}>
+  <ArticleView loaded={loaded} otherVersions={otherVersions} isLatest={isLatest} />
+</Base>

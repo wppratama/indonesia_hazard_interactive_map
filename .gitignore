@@ -1,0 +1,61 @@
+# Kredensial. Tidak ada satu pun yang boleh masuk repositori.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+.cdsapirc
+.netrc
+
+# Cache data mentah. Data mentah tidak pernah di-commit, hanya artefak terbit.
+data/raw/
+data/cache/
+*.nc
+*.grib
+*.grib2
+*.hdf
+*.h5
+*.zip
+# Pengecualian: basemap dan artefak besar disimpan di R2, bukan di repo.
+*.pmtiles
+*.mbtiles
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.coverage
+
+# Jupyter
+.ipynb_checkpoints/
+# Notebook hasil eksekusi papermill. Yang di-commit adalah notebook sumber.
+notebooks/_executed/
+
+# R
+.Rproj.user/
+.Rhistory
+.RData
+
+# Web
+node_modules/
+web/dist/
+web/.astro/
+.wrangler/
+
+# Artefak sintetis untuk pengembangan lapis sajian. Jangan pernah di-commit, supaya
+# data karangan tidak pernah bisa tersalin ke situs produksi.
+web/dev-data/
+
+# Salinan artefak yang dihasilkan scripts/sync-artifacts.mjs. Sumbernya public/data.
+web/public/data/
+
+# Sistem
+.DS_Store
+Thumbs.db

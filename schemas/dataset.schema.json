@@ -1,0 +1,593 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Kontrak artefak WebGIS Berita Indonesia",
+  "description": "Manifes dan provenance satu artikel, disatukan dalam satu berkas. Penyatuan ini bukan soal kerapian melainkan konsistensi: keduanya ditulis dalam satu operasi atomik, sehingga mustahil terjadi kondisi di mana daftar layer sudah diperbarui tapi provenance masih menunjuk pengambilan lama.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "article",
+    "layers",
+    "provenance"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "article": {
+      "$ref": "#/$defs/article"
+    },
+    "layers": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/layer"
+      }
+    },
+    "provenance": {
+      "$ref": "#/$defs/provenance"
+    }
+  },
+  "$defs": {
+    "article": {
+      "type": "object",
+      "required": [
+        "slug",
+        "version",
+        "title",
+        "hazard",
+        "region",
+        "event_period",
+        "published_at"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "slug": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "description": "Identitas stabil artikel. Menjadi bagian jalur artefak, jadi tidak boleh berubah setelah terbit."
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Naik satu setiap koreksi. Versi lama tidak pernah ditimpa."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 10
+        },
+        "hazard": {
+          "type": "string",
+          "description": "Kunci profil di hazard_profiles.yml. Divalidasi silang oleh newsgis.validate, bukan oleh skema ini."
+        },
+        "region": {
+          "$ref": "#/$defs/region"
+        },
+        "event_period": {
+          "$ref": "#/$defs/eventPeriod"
+        },
+        "published_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "event_id": {
+          "type": "string",
+          "description": "Identitas kejadian untuk bencana bertrigger event_triggered, misalnya ID kejadian USGS."
+        }
+      }
+    },
+    "region": {
+      "type": "object",
+      "required": [
+        "bbox"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "bbox": {
+          "$ref": "#/$defs/bbox"
+        },
+        "adm1": {
+          "type": "string"
+        },
+        "adm2": {
+          "type": "string"
+        }
+      }
+    },
+    "bbox": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "type": "number"
+      },
+      "description": "[barat, selatan, timur, utara] dalam EPSG:4326. Kewajaran urutan dan rentangnya diperiksa newsgis.validate."
+    },
+    "eventPeriod": {
+      "type": "object",
+      "required": [
+        "start",
+        "end"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "start": {
+          "type": "string",
+          "format": "date"
+        },
+        "end": {
+          "type": "string",
+          "format": "date"
+        }
+      }
+    },
+    "layer": {
+      "type": "object",
+      "required": [
+        "id",
+        "title",
+        "kind",
+        "evidence_type",
+        "source_ref",
+        "reader_note"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3
+        },
+        "kind": {
+          "enum": [
+            "point",
+            "line",
+            "polygon",
+            "raster_frames"
+          ],
+          "description": "Seluruh bentuk geometri didukung sejak awal supaya tidak ada jenis bencana yang memaksa penambahan format baru."
+        },
+        "evidence_type": {
+          "enum": [
+            "observation",
+            "model",
+            "derived"
+          ],
+          "description": "Bukan sekadar metadata. Lapis sajian wajib merender observation dan model secara berbeda, supaya pembaca dapat membedakannya tanpa membaca teks."
+        },
+        "source_ref": {
+          "type": "string",
+          "description": "Harus ada di provenance.sources[].ref. Diperiksa newsgis.validate."
+        },
+        "reader_note": {
+          "type": "string",
+          "minLength": 20,
+          "description": "Wajib. Penjelasan singkat apa yang layer ini ukur dan apa yang bukan. Inilah mekanisme yang memaksa misi edukasi terpenuhi di setiap layer, bukan hanya di pengantar artikel."
+        },
+        "file": {
+          "type": "string",
+          "description": "Jalur relatif terhadap direktori dataset. Wajib untuk kind point, line, dan polygon."
+        },
+        "frames": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "t",
+              "file"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "t": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "file": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "bounds": {
+          "$ref": "#/$defs/bbox"
+        },
+        "value_scale": {
+          "$ref": "#/$defs/valueScale"
+        },
+        "style": {
+          "$ref": "#/$defs/style"
+        },
+        "model": {
+          "$ref": "#/$defs/model"
+        },
+        "simplified": {
+          "type": "object",
+          "description": "Terisi otomatis bila geometri disederhanakan karena melewati ambang ukuran. Requirement 9.2 mewajibkan fakta itu dicatat.",
+          "required": [
+            "tolerance_deg",
+            "original_bytes",
+            "final_bytes"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "tolerance_deg": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "original_bytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "final_bytes": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "point",
+                  "line",
+                  "polygon"
+                ]
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "file"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "raster_frames"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "frames",
+              "bounds",
+              "value_scale"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "evidence_type": {
+                "const": "model"
+              }
+            },
+            "required": [
+              "evidence_type"
+            ]
+          },
+          "then": {
+            "required": [
+              "model"
+            ]
+          }
+        }
+      ]
+    },
+    "valueScale": {
+      "type": "object",
+      "required": [
+        "min",
+        "max",
+        "unit",
+        "encoding"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1
+        },
+        "encoding": {
+          "enum": [
+            "linear_alpha",
+            "linear_rgb",
+            "categorical"
+          ],
+          "description": "Cara nilai dikodekan ke piksel PNG. Terdokumentasi supaya pembaca tahu presisi apa yang dikorbankan."
+        }
+      }
+    },
+    "style": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "palette": {
+          "type": "string"
+        },
+        "field": {
+          "type": "string"
+        },
+        "unit": {
+          "type": "string"
+        },
+        "classes": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "model": {
+      "type": "object",
+      "required": [
+        "name",
+        "institution",
+        "tier"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 3
+        },
+        "institution": {
+          "type": "string",
+          "minLength": 2
+        },
+        "tier": {
+          "enum": [
+            "institutional_operational",
+            "academic_reproduction"
+          ],
+          "description": "Bobot kredibilitas keduanya berbeda. institutional_operational adalah model operasional lembaga resmi seperti CAMS dari ECMWF. academic_reproduction adalah reproduksi metode akademik, yang bukan peringatan resmi."
+        },
+        "resolution": {
+          "type": "string"
+        },
+        "initialised_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "authoritative_source": {
+          "type": "string",
+          "minLength": 2,
+          "description": "Lembaga yang berwenang mengeluarkan peringatan resmi untuk bencana ini. Wajib pada tier academic_reproduction."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "tier": {
+                "const": "academic_reproduction"
+              }
+            },
+            "required": [
+              "tier"
+            ]
+          },
+          "then": {
+            "required": [
+              "authoritative_source"
+            ]
+          }
+        }
+      ]
+    },
+    "provenance": {
+      "type": "object",
+      "required": [
+        "generated_by",
+        "sources",
+        "limitations",
+        "freshness_threshold_hours"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "generated_by": {
+          "$ref": "#/$defs/generatedBy"
+        },
+        "sources": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/sourceEntry"
+          }
+        },
+        "code_references": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/codeReference"
+          },
+          "description": "Sumber KODE, dipisah dari sumber DATA karena rezim lisensinya berbeda."
+        },
+        "limitations": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 20
+          },
+          "description": "Tidak boleh kosong. minLength menghalangi isian penampung seperti 'tidak ada' atau 'n/a'."
+        },
+        "freshness_threshold_hours": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "generatedBy": {
+      "type": "object",
+      "required": [
+        "notebook",
+        "commit",
+        "run_at",
+        "environment"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "notebook": {
+          "type": "string",
+          "minLength": 3
+        },
+        "commit": {
+          "type": "string",
+          "minLength": 7
+        },
+        "run_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "environment": {
+          "type": "string",
+          "minLength": 3
+        },
+        "run_url": {
+          "type": "string"
+        },
+        "runtime": {
+          "type": "string",
+          "description": "Bahasa dan versi produsen artefak, misalnya 'python 3.12' atau 'R 4.4'. Kontrak ini poliglot."
+        }
+      }
+    },
+    "sourceEntry": {
+      "type": "object",
+      "required": [
+        "ref",
+        "name",
+        "institution",
+        "license",
+        "license_status",
+        "attribution",
+        "spatial_resolution",
+        "temporal_resolution",
+        "latency",
+        "retrieved_at",
+        "endpoint"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "ref": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 3
+        },
+        "institution": {
+          "type": "string",
+          "minLength": 2
+        },
+        "license": {
+          "type": "string",
+          "minLength": 3
+        },
+        "license_status": {
+          "enum": [
+            "confirmed",
+            "unconfirmed"
+          ]
+        },
+        "attribution": {
+          "type": "string",
+          "minLength": 3
+        },
+        "spatial_resolution": {
+          "type": "string"
+        },
+        "temporal_resolution": {
+          "type": "string"
+        },
+        "latency": {
+          "type": "string"
+        },
+        "retrieved_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "endpoint": {
+          "type": "string",
+          "minLength": 3
+        },
+        "record_count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "codeReference": {
+      "type": "object",
+      "required": [
+        "ref",
+        "name",
+        "author",
+        "url",
+        "license",
+        "license_status",
+        "role"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ref": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2
+        },
+        "author": {
+          "type": "string",
+          "minLength": 2
+        },
+        "url": {
+          "type": "string"
+        },
+        "commit": {
+          "type": "string"
+        },
+        "language": {
+          "type": "string"
+        },
+        "license": {
+          "type": "string",
+          "minLength": 3
+        },
+        "license_status": {
+          "enum": [
+            "confirmed",
+            "unconfirmed"
+          ]
+        },
+        "role": {
+          "type": "string",
+          "minLength": 10
+        }
+      }
+    }
+  }
+}

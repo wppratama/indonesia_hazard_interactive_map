@@ -1,0 +1,61 @@
+# Profil per jenis bencana.
+#
+# Menambah jenis bencana baru seharusnya berarti menambah entri di sini, bukan menulis
+# kode baru. Kalau sebuah bencana memaksa perubahan di lapis sajian, abstraksinya salah
+# dan yang diperbaiki adalah kontrak artefak, bukan komponen peta.
+#
+# trigger:
+#   scheduled        = masalah pemantauan. Tidak ada satu momen kejadian, data mengalir
+#                      terus, pipeline berjalan menurut jadwal. Contoh: karhutla.
+#   event_triggered  = masalah kejadian. Ada satu identitas kejadian, analisis dijalankan
+#                      sekali untuk kejadian itu. Jadwal tetap tidak masuk akal.
+#                      Contoh: gempa.
+#
+# default_limitations di sini adalah keterbatasan yang melekat pada KONSEP bencana.
+# Keterbatasan yang melekat pada DATA ada di data_sources.yml. ProvenanceBuilder
+# menggabungkan keduanya secara otomatis.
+
+schema_version: "1.0.0"
+
+hazards:
+
+  karhutla:
+    label: "Kebakaran hutan dan lahan"
+    trigger: scheduled
+    schedule_cron: "0 22 * * *" # UTC, kira-kira 05:00 WIB
+    freshness_threshold_hours: 24
+    authoritative_source: "KLHK dan BMKG"
+    sources:
+      - firms_viirs_nrt
+      - s5p_aai
+      - cams_forecast
+      - era5
+      - s2_l2a
+    default_limitations:
+      - "Deteksi kebakaran dari satelit menjawab pertanyaan di mana ada anomali panas, bukan pertanyaan siapa yang membakar atau mengapa."
+      - "Asap yang terlihat di satu wilayah tidak selalu berasal dari kebakaran di wilayah itu. Atribusi sumber asap membutuhkan analisis trajektori yang tidak dilakukan pada artikel yang tidak menyatakannya secara eksplisit."
+
+  gempa:
+    label: "Gempa bumi"
+    trigger: event_triggered
+    # Pemantau hanya membuka issue, tidak menerbitkan apa pun. Requirement 10.6.
+    watch_cron: "*/30 * * * *"
+    watch_threshold:
+      min_magnitude: 5.5
+      bbox: [95.0, -11.0, 141.0, 6.0] # kira-kira wilayah Indonesia
+    freshness_threshold_hours: 6
+    authoritative_source: "BMKG"
+    sources:
+      - usgs_event
+      - usgs_shakemap
+      - usgs_pager
+      - worldpop
+      - adm_bps
+      - bnpb_dibi
+      - bmkg_gempa
+    default_limitations:
+      - "Magnitudo mengukur energi yang dilepaskan gempa dan nilainya satu untuk seluruh kejadian. Intensitas mengukur kuat guncangan yang dirasakan di suatu tempat dan nilainya berbeda tiap lokasi. Keduanya bukan hal yang sama."
+      - "Intensitas guncangan bukan kerusakan. Kerusakan bergantung pada kualitas bangunan, jenis tanah, dan kepadatan hunian."
+      - "Penduduk terpapar bukan penduduk terdampak. Paparan hanya menghitung berapa orang berada di area dengan intensitas guncangan tertentu."
+      - "Dampak terverifikasi hanya berasal dari pelaporan resmi dan angkanya bertambah selama berhari-hari. Angka hari pertama hampir selalu lebih rendah dari angka final."
+      - "Magnitudo dan kedalaman menurut BMKG dan USGS dapat berbeda karena jaringan sensor dan metode perhitungan yang berbeda. Perbedaan itu bukan tanda salah satunya keliru."

@@ -1,0 +1,85 @@
+---
+/**
+ * Penanda umur data.
+ *
+ * Situs ini statis, jadi "sekarang" di sisi server terbeku pada waktu build. Umur data
+ * karena itu dihitung di peramban, bukan saat build. Yang dirender server adalah cap
+ * waktu absolut yang selalu benar; tanpa JavaScript pembaca tetap mendapat informasi
+ * yang akurat, hanya tidak relatif.
+ *
+ * Requirement 5.3: kalau pipeline gagal, situs tetap menyajikan artefak terakhir dan
+ * WAJIB menandai umurnya. Penanda inilah mekanismenya.
+ */
+import { formatDateTime } from "@lib/format";
+
+interface Props {
+  retrievedAt: string;
+  thresholdHours: number;
+}
+
+const { retrievedAt, thresholdHours } = Astro.props;
+---
+
+<p
+  class="freshness"
+  data-retrieved-at={retrievedAt}
+  data-threshold-hours={thresholdHours}
+>
+  <span class="freshness-relative" hidden></span>
+  <span class="freshness-absolute">
+    Data diambil {formatDateTime(retrievedAt)}.
+  </span>
+</p>
+
+<style>
+  .freshness {
+    margin: 0.5rem 0 0;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+  }
+
+  .freshness[data-state="basi"] {
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-border);
+    border-left-width: 4px;
+    color: var(--warn-text);
+    padding: 0.6rem 0.8rem;
+    border-radius: var(--radius);
+  }
+
+  .freshness-relative {
+    font-weight: 600;
+  }
+</style>
+
+<script>
+  const JAM = 3600 * 1000;
+
+  function jelaskanUmur(ms: number): string {
+    const jam = ms / JAM;
+    if (jam < 1) return "kurang dari sejam lalu";
+    if (jam < 24) return `${Math.round(jam)} jam lalu`;
+    const hari = Math.round(jam / 24);
+    return hari === 1 ? "sehari lalu" : `${hari} hari lalu`;
+  }
+
+  for (const node of document.querySelectorAll<HTMLElement>(".freshness")) {
+    const retrieved = node.dataset.retrievedAt;
+    const threshold = Number(node.dataset.thresholdHours);
+    if (!retrieved || !Number.isFinite(threshold)) continue;
+
+    const usia = Date.now() - new Date(retrieved).getTime();
+    if (!Number.isFinite(usia) || usia < 0) continue;
+
+    const relatif = node.querySelector<HTMLElement>(".freshness-relative");
+    if (!relatif) continue;
+
+    const basi = usia > threshold * JAM;
+    relatif.hidden = false;
+    relatif.textContent = basi
+      ? `Data ini berumur ${jelaskanUmur(usia)}, melewati ambang kesegaran ${threshold} jam untuk jenis kejadian ini.`
+      : `Diambil ${jelaskanUmur(usia)}.`;
+
+    if (basi) node.dataset.state = "basi";
+  }
+</script>
