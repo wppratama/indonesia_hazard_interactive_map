@@ -81,7 +81,8 @@ interface LayerBase {
   id: string;
   title: string;
   evidence_type: EvidenceType;
-  source_ref: string;
+  /** Satu atau lebih ref sumber yang menghasilkan layer ini. */
+  source_refs: string[];
   /** Wajib. Apa yang layer ini ukur, dan apa yang bukan. */
   reader_note: string;
   style?: LayerStyle;

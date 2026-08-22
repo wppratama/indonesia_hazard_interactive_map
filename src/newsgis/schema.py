@@ -148,7 +148,7 @@ def build_schema() -> dict[str, Any]:
                     "title",
                     "kind",
                     "evidence_type",
-                    "source_ref",
+                    "source_refs",
                     "reader_note",
                 ],
                 "additionalProperties": False,
@@ -173,8 +173,20 @@ def build_schema() -> dict[str, Any]:
                     "source_ref": {
                         "type": "string",
                         "description": (
-                            "Harus ada di provenance.sources[].ref. "
-                            "Diperiksa newsgis.validate."
+                            "DEPRECATED. Dipertahankan hanya untuk kompatibilitas mundur "
+                            "dengan artefak versi lama. Pakai source_refs untuk artefak baru."
+                        ),
+                    },
+                    "source_refs": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "minItems": 1,
+                        "description": (
+                            "Satu atau lebih ref sumber yang menghasilkan layer ini. "
+                            "Semua harus ada di provenance.sources[].ref. "
+                            "Layer turunan seperti paparan penduduk gempa berasal dari "
+                            "beberapa sumber sekaligus, dan kontrak ini mencatatnya "
+                            "eksplisit alih-alih menyiasatinya lewat keterbatasan."
                         ),
                     },
                     "reader_note": {

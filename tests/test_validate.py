@@ -45,7 +45,7 @@ def valid_document(article, make_builder, reader_note) -> dict[str, Any]:
                 "title": "Titik panas VIIRS",
                 "kind": "point",
                 "evidence_type": "observation",
-                "source_ref": "firms_viirs_nrt",
+                "source_refs": ["firms_viirs_nrt"],
                 "reader_note": reader_note,
                 "file": "hotspot.geojson",
                 "style": {"palette": "viridis", "field": "frp", "unit": "MW"},
@@ -123,9 +123,9 @@ class TestKewajibanProvenance:
 
 
 class TestIntegritasReferensial:
-    def test_source_ref_menggantung_ditolak(self, valid_document, check) -> None:
+    def test_source_refs_menggantung_ditolak(self, valid_document, check) -> None:
         doc = copy.deepcopy(valid_document)
-        doc["layers"][0]["source_ref"] = "sumber_hantu"
+        doc["layers"][0]["source_refs"] = ["sumber_hantu"]
         result = check(doc)
         assert not result.ok
         assert "tidak ada di provenance.sources" in errors_text(result)
@@ -311,7 +311,7 @@ class TestRasterDeretWaktu:
             "title": "Perkiraan PM2.5 permukaan",
             "kind": "raster_frames",
             "evidence_type": "model",
-            "source_ref": "cams_forecast",
+            "source_refs": ["cams_forecast"],
             "reader_note": reader_note,
             "frames": frames,
             "bounds": [108.8, -3.1, 114.3, 1.7],
@@ -409,7 +409,7 @@ class TestValidasiSilangProfilBencana:
     def test_sumber_di_luar_profil_bencana_ditolak(self, valid_document, check) -> None:
         doc = copy.deepcopy(valid_document)
         doc["provenance"]["sources"][0]["ref"] = "usgs_shakemap"
-        doc["layers"][0]["source_ref"] = "usgs_shakemap"
+        doc["layers"][0]["source_refs"] = ["usgs_shakemap"]
         result = check(doc)
         assert not result.ok
         assert "tidak terdaftar pada profil" in errors_text(result)

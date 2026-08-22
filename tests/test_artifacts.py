@@ -36,7 +36,7 @@ def hotspot_layer(point_geojson, reader_note) -> VectorLayer:
         title="Titik panas VIIRS",
         kind="point",
         evidence_type="observation",
-        source_ref="firms_viirs_nrt",
+        source_refs="firms_viirs_nrt",
         reader_note=reader_note,
         geojson=point_geojson,
         style={"palette": "viridis", "field": "frp", "unit": "MW"},
@@ -191,7 +191,7 @@ class TestGerbangValidasi:
             title="Titik panas",
             kind="point",
             evidence_type="observation",
-            source_ref="firms_viirs_nrt",
+            source_refs="firms_viirs_nrt",
             reader_note="pendek",
             geojson=point_geojson,
         )
@@ -205,7 +205,7 @@ class TestGerbangValidasi:
         assert not (tmp_path / "karhutla-kalbar-2026-08" / "v1").exists()
         assert not staging_dirs(tmp_path)
 
-    def test_source_ref_menggantung_dicegat_sebelum_terbit(
+    def test_source_refs_menggantung_dicegat_sebelum_terbit(
         self, article, point_geojson, ready_builder, reader_note, tmp_path
     ) -> None:
         bad_layer = VectorLayer(
@@ -213,7 +213,7 @@ class TestGerbangValidasi:
             title="Titik panas VIIRS",
             kind="point",
             evidence_type="observation",
-            source_ref="sumber_hantu",
+            source_refs="sumber_hantu",
             reader_note=reader_note,
             geojson=point_geojson,
         )
@@ -254,7 +254,7 @@ class TestPenyederhanaanGeometri:
             title="Kabupaten menurut jumlah penduduk terpapar",
             kind="polygon",
             evidence_type="derived",
-            source_ref="firms_viirs_nrt",
+            source_refs="firms_viirs_nrt",
             reader_note=reader_note,
             geojson=big_polygon_geojson,
         )
@@ -282,7 +282,7 @@ class TestPenyederhanaanGeometri:
             title="Kabupaten menurut jumlah penduduk terpapar",
             kind="polygon",
             evidence_type="derived",
-            source_ref="firms_viirs_nrt",
+            source_refs="firms_viirs_nrt",
             reader_note=reader_note,
             geojson=big_polygon_geojson,
         )
@@ -306,7 +306,7 @@ class TestPenyederhanaanGeometri:
             title="Kabupaten menurut jumlah penduduk terpapar",
             kind="polygon",
             evidence_type="derived",
-            source_ref="firms_viirs_nrt",
+            source_refs="firms_viirs_nrt",
             reader_note=reader_note,
             geojson=big_polygon_geojson,
         )
@@ -341,7 +341,7 @@ class TestPenyederhanaanGeometri:
             title="Titik panas VIIRS",
             kind="point",
             evidence_type="observation",
-            source_ref="firms_viirs_nrt",
+            source_refs="firms_viirs_nrt",
             reader_note=reader_note,
             geojson=point_geojson,
         )
@@ -372,7 +372,7 @@ class TestRasterDeretWaktu:
             id="pm25",
             title="Perkiraan PM2.5 permukaan",
             evidence_type="model",
-            source_ref="cams_forecast",
+            source_refs="cams_forecast",
             reader_note=(
                 "Ini keluaran model beresolusi sekitar 40 km, bukan hasil pengukuran, "
                 "jadi tidak dapat dipakai menilai paparan tingkat kelurahan."
@@ -415,7 +415,7 @@ class TestRasterDeretWaktu:
                 id="pm25",
                 title="PM2.5",
                 evidence_type="model",
-                source_ref="cams_forecast",
+                source_refs="cams_forecast",
                 reader_note=reader_note,
                 frames=[],
                 bounds=[108.8, -3.1, 114.3, 1.7],
@@ -440,7 +440,7 @@ class TestValidasiLayer:
                 title="Uji",
                 kind="raster_frames",
                 evidence_type="observation",
-                source_ref="firms_viirs_nrt",
+                source_refs="firms_viirs_nrt",
                 reader_note=reader_note,
                 geojson=point_geojson,
             )
@@ -452,7 +452,7 @@ class TestValidasiLayer:
                 title="Uji",
                 kind="point",
                 evidence_type="observation",
-                source_ref="firms_viirs_nrt",
+                source_refs="firms_viirs_nrt",
                 reader_note=reader_note,
                 geojson={"type": "Feature", "geometry": None, "properties": {}},
             )
@@ -463,7 +463,7 @@ class TestValidasiLayer:
             title="Uji",
             kind="point",
             evidence_type="observation",
-            source_ref="firms_viirs_nrt",
+            source_refs="firms_viirs_nrt",
             reader_note=reader_note,
             geojson=point_geojson,
         )
@@ -475,7 +475,7 @@ class TestValidasiLayer:
             title="Uji",
             kind="point",
             evidence_type="observation",
-            source_ref="firms_viirs_nrt",
+            source_refs="firms_viirs_nrt",
             reader_note=reader_note,
             geojson=point_geojson,
         )

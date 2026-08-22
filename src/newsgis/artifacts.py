@@ -59,7 +59,7 @@ class VectorLayer:
     title: str
     kind: str
     evidence_type: str
-    source_ref: str
+    source_refs: str | list[str]
     reader_note: str
     geojson: dict[str, Any]
     style: dict[str, Any] | None = None
@@ -67,6 +67,9 @@ class VectorLayer:
     filename: str | None = None
 
     def __post_init__(self) -> None:
+        # Normalisasi: selalu simpan sebagai list.
+        if isinstance(self.source_refs, str):
+            object.__setattr__(self, "source_refs", [self.source_refs])
         if self.kind not in VECTOR_KINDS:
             raise ArtifactError(
                 f"VectorLayer '{self.id}' punya kind '{self.kind}'. "
@@ -104,7 +107,7 @@ class RasterFramesLayer:
     id: str
     title: str
     evidence_type: str
-    source_ref: str
+    source_refs: str | list[str]
     reader_note: str
     frames: Sequence[RasterFrame]
     bounds: Sequence[float]
@@ -114,6 +117,8 @@ class RasterFramesLayer:
     kind: str = field(default="raster_frames", init=False)
 
     def __post_init__(self) -> None:
+        if isinstance(self.source_refs, str):
+            object.__setattr__(self, "source_refs", [self.source_refs])
         if not self.frames:
             raise ArtifactError(f"Layer '{self.id}': tidak ada frame.")
 
@@ -192,7 +197,7 @@ def _write_vector_layer(
         "title": layer.title,
         "kind": layer.kind,
         "evidence_type": layer.evidence_type,
-        "source_ref": layer.source_ref,
+        "source_refs": list(layer.source_refs),
         "reader_note": layer.reader_note,
         "file": layer.filename,
     }
@@ -263,7 +268,7 @@ def _write_raster_layer(layer: RasterFramesLayer, dataset_dir: Path) -> dict[str
         "title": layer.title,
         "kind": layer.kind,
         "evidence_type": layer.evidence_type,
-        "source_ref": layer.source_ref,
+        "source_refs": list(layer.source_refs),
         "reader_note": layer.reader_note,
         "frames": frame_entries,
         "bounds": [float(v) for v in layer.bounds],

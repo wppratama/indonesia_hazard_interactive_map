@@ -167,7 +167,7 @@ def build_karhutla() -> Path:
         title="Titik panas VIIRS",
         kind="point",
         evidence_type="observation",
-        source_ref="firms_viirs_nrt",
+        source_refs="firms_viirs_nrt",
         reader_note=(
             "Setiap titik adalah piksel 375 m yang terdeteksi lebih panas dari "
             "sekitarnya. Ini deteksi anomali termal, bukan konfirmasi kebakaran hutan."
@@ -207,10 +207,9 @@ def build_gempa() -> Path:
     prov.record_source("worldpop", record_count=6)
     prov.add_limitation(SYNTHETIC_WARNING)
     prov.add_limitation(
-        "Layer paparan penduduk sebenarnya berasal dari tiga sumber sekaligus: grid "
+        "Layer paparan penduduk berasal dari tiga sumber sekaligus: grid "
         "intensitas ShakeMap, raster populasi WorldPop, dan batas administratif. "
-        "Kontrak artefak saat ini hanya mencatat satu source_ref per layer, sehingga "
-        "kaitan lengkapnya dijelaskan di sini."
+        "Kontrak source_refs mencatat kaitan ini secara eksplisit."
     )
 
     exposure = VectorLayer(
@@ -218,7 +217,7 @@ def build_gempa() -> Path:
         title="Penduduk terpapar guncangan menurut kabupaten",
         kind="polygon",
         evidence_type="derived",
-        source_ref="worldpop",
+        source_refs=["usgs_shakemap", "worldpop"],
         reader_note=(
             "Penduduk terpapar bukan penduduk terdampak. Angka ini menghitung berapa "
             "orang tinggal di area dengan intensitas guncangan tertentu, bukan berapa "
@@ -238,7 +237,7 @@ def build_gempa() -> Path:
         title="Kontur intensitas guncangan (MMI)",
         kind="line",
         evidence_type="model",
-        source_ref="usgs_shakemap",
+        source_refs="usgs_shakemap",
         reader_note=(
             "Intensitas guncangan bukan kerusakan. Kerusakan bergantung pada kualitas "
             "bangunan, jenis tanah, dan kepadatan hunian."
@@ -259,7 +258,7 @@ def build_gempa() -> Path:
         title="Episentrum",
         kind="point",
         evidence_type="observation",
-        source_ref="usgs_event",
+        source_refs="usgs_event",
         reader_note=(
             "Episentrum adalah titik di permukaan tepat di atas sumber gempa, bukan "
             "lokasi kerusakan terparah. Magnitudo BMKG dan USGS dapat berbeda."

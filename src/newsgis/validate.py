@@ -162,12 +162,20 @@ def _check_layers(document: dict, result: ValidationResult, dataset_dir: Path) -
             label = f"layers[{index}] ({layer_id})"
 
         # Integritas referensial antar cabang dokumen.
-        ref = layer.get("source_ref")
-        if ref and ref not in source_refs:
-            result.error(
-                f"{label}: source_ref '{ref}' tidak ada di provenance.sources. "
-                f"Yang tercatat: {', '.join(sorted(r for r in source_refs if r)) or '(kosong)'}"
-            )
+        # Mendukung source_refs (baru, array) dan source_ref (lama, string tunggal).
+        layer_refs: list[str] = []
+        if isinstance(layer.get("source_refs"), list):
+            layer_refs = [r for r in layer["source_refs"] if isinstance(r, str)]
+        elif isinstance(layer.get("source_ref"), str):
+            layer_refs = [layer["source_ref"]]
+
+        for ref in layer_refs:
+            if ref not in source_refs:
+                result.error(
+                    f"{label}: source_refs menyebut '{ref}' yang tidak ada di "
+                    f"provenance.sources. "
+                    f"Yang tercatat: {', '.join(sorted(r for r in source_refs if r)) or '(kosong)'}"
+                )
 
         # Keberadaan berkas di disk.
         if layer.get("kind") in ("point", "line", "polygon"):
